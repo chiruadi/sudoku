@@ -1,14 +1,19 @@
-name: Sudoku preview pilot
-
-"on": [workflow_dispatch]
-
+name: Sudoku preview generator
+"on":
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */3 * * *'
 permissions:
-  contents: read
-
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: sudoku-previews
+  cancel-in-progress: false
 jobs:
   preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,8 +22,28 @@ jobs:
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node preview.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Save previews
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add previews/ preview-failed.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Generate Sudoku previews'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - run: |
+          mkdir -p site
+          cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png site/
+          cp -r previews site/
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: sudoku-preview-pilot
-          path: previews/
+          path: site
+  deploy:
+    needs: preview
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
