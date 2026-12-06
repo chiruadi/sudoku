@@ -15,9 +15,14 @@ for(const p of puzzles){
  try {
  const page=await context.newPage();
  await page.goto(p.url,{waitUntil:'domcontentloaded',timeout:45000});
+ const start=page.getByRole('button',{name:/start puzzle/i});
+ await start.waitFor({state:'visible',timeout:30000});
+ await start.click({timeout:15000});
+ await start.waitFor({state:'hidden',timeout:15000});
  const svg=page.locator('#svgrenderer'); await svg.waitFor({state:'visible',timeout:30000});
  await page.waitForTimeout(2500);
  if(await svg.locator('*').count()<30)throw Error('Grid not ready');
+ if(await start.isVisible())throw Error('Rules popup still visible');
  await svg.screenshot({path:file,timeout:15000,animations:'disabled'});
  success++; console.log('OK',p.id,p.title);
  }catch(e){console.warn('FAIL',p.id,e.message);}finally{await context.close();}
