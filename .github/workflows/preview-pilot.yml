@@ -1,8 +1,10 @@
 name: Sudoku preview pilot
-on:
-  workflow_dispatch:
+
+"on": [workflow_dispatch]
+
 permissions:
   contents: read
+
 jobs:
   preview:
     runs-on: ubuntu-latest
