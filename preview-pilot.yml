@@ -2,7 +2,7 @@ name: Sudoku preview generator
 "on":
   workflow_dispatch:
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '17,47 * * * *'
 permissions:
   contents: write
   pages: write
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,7 +26,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add previews/ preview-failed.json
+          git add previews/ preview-retries.json puzzle-metadata.json metadata-retries.json preview-index.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Generate Sudoku previews'
           git pull --rebase origin main
@@ -35,6 +35,7 @@ jobs:
           mkdir -p site
           cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png site/
           cp -r previews site/
+          cp puzzle-metadata.json preview-index.json site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
