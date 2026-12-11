@@ -1,6 +1,6 @@
 name: Deploy Sudoku App
 
-"on":
+on:
   workflow_dispatch:
   push:
     branches: [main]
@@ -9,6 +9,7 @@ name: Deploy Sudoku App
       - 'sw.js'
       - 'manifest.webmanifest'
       - 'icon-*.png'
+      - '.github/workflows/deploy-app.yml'
 
 permissions:
   contents: read
@@ -20,25 +21,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Package application
+        run: |
+          mkdir -p site
+          cp index.html sw.js manifest.webmanifest site/
+          cp icon-*.png site/
+          cp -r previews site/
+          cp puzzle-metadata.json preview-index.json site/
+          du -sh site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages
+          path: site
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Package application
-        run: |
-          mkdir -p site
-          cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png site/
-          cp -r previews site/
-          cp puzzle-metadata.json preview-index.json site/
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - uses: actions/deploy-pages@v4
+      - name: Deploy to GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
